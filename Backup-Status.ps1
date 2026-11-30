@@ -91,7 +91,14 @@ function Format-BackupStatusForHuman($Snapshot){
   $item=$entry[1];$lines.Add($entry[0]+'：'+(Label $item.status));if($item.completed_utc){$lines.Add('  最近成功：'+(FormatTime $item.completed_utc))}
   if($null-ne $item.bytes){$lines.Add(('  大小：{0:N2} GiB' -f ([double]$item.bytes/1GB)))};$lines.Add('  校验依据：'+$item.verification);if($item.reason){$lines.Add('  原因：'+$item.reason)}
  }
- $lines.Add('');$lines.Add('最近尝试（失败不会覆盖上一个成功版本）：');foreach($attempt in $Snapshot.last_attempts){$lines.Add(('  {0}：{1}  {2}' -f $attempt.schema,(Label $attempt.status),$attempt.failure));if($attempt.failure_path){$lines.Add('    出错文件：'+$attempt.failure_path)};if($attempt.upload_source){$u=$attempt.upload_source;$lines.Add(('    上传来源：G 盘热备 {0}；核验门：{1}{2}' -f (FormatTime $u.hot_completed_utc),(Label ([string]$u.gate)),$(if($u.refusal){'；原因：'+$u.refusal}else{''})))};foreach($skip in @($attempt.skipped_files|Where-Object{$_})){$lines.Add(('    已跳过：{0}（{1}）' -f $skip.relative_path,$skip.reason))}}
+ $lines.Add('');$lines.Add('最近尝试（失败不会覆盖上一个成功版本）：')
+ foreach($attempt in $Snapshot.last_attempts){
+  $result=if($attempt.status-eq 'complete_with_skipped_files' -and $null-ne $attempt.skipped_file_count -and $attempt.skipped_file_count-eq 0){'完成，有文件警告'}else{Label $attempt.status}
+  $lines.Add(('  {0}：{1}  {2}' -f $attempt.schema,$result,$attempt.failure))
+  if($attempt.failure_path){$lines.Add('    出错文件：'+$attempt.failure_path)}
+  if($attempt.upload_source){$u=$attempt.upload_source;$lines.Add(('    上传来源：G 盘热备 {0}；核验门：{1}{2}' -f (FormatTime $u.hot_completed_utc),(Label ([string]$u.gate)),$(if($u.refusal){'；原因：'+$u.refusal}else{''})))}
+  foreach($skip in @($attempt.skipped_files|Where-Object{$_})){$lines.Add(('    已跳过：{0}（{1}）' -f $skip.relative_path,$skip.reason))}
+ }
  foreach($attempt in $Snapshot.last_attempts){if($attempt.last_failure){$f=$attempt.last_failure;$time=(FormatTime $f.occurred_utc)+$(if($f.time_basis-eq 'started_utc_no_final'){'（开始时间）'}else{''});$lines.Add(('  {0} 最近失败：{1}；{2}；任务返回 {3}' -f $attempt.task_kind,$time,$f.failure,$f.task_scheduler_exit))};foreach($pending in @($attempt.unfinished_runs|Where-Object{$_})){$lines.Add(('  {0} 未收尾：{1}；{2}；任务返回 {3}' -f $attempt.task_kind,(FormatTime $pending.started_utc),(Label $pending.status),$pending.task_scheduler_exit))}}
  if(@($Snapshot.file_warnings).Count){$lines.Add('');$lines.Add('文件警告（下次照常重试）：');foreach($warning in $Snapshot.file_warnings){$lines.Add(('  {0}：{1}；Windows 错误 {2}；阶段 {3}' -f $warning.relative_path,(Label $warning.reason),$warning.error_code,$warning.stage))}}
  $lines.Add('');$lines.Add('计划任务：');foreach($task in $Snapshot.scheduled_tasks){$lines.Add(('  {0}：{1}；上次返回 {2}；下次 {3}' -f $task.name,(Label $task.state),$task.last_exit,(FormatTime $task.next_run)))}

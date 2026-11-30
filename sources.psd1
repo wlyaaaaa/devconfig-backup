@@ -168,6 +168,9 @@
     # Exact live process coordination files, not application configuration.
     # Do not exclude *.lock generally: dependency lockfiles remain recoverable.
     ExcludeRelativePaths = @(
+        # App login state belongs in the credential recovery path, not this settings archive.
+        'home/.claude/.credentials.json',
+        'home/.gemini/oauth_creds.json',
         # Live REPL executions and generated hook bytecode have no recovery value.
         'home/.codex/node_repl/active_execs',
         'home/.codex/managed-hooks/codex-context/hooks/*/__pycache__',
