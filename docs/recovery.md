@@ -85,7 +85,7 @@ Defender 动作编号 2/3 对应隔离/移除，依据 [Microsoft MPTHREAT_ACTIO
 
 ## 任务、网络和 H 冷备
 
-`Setup-ScheduledTasks.ps1` 只注册开发配置本地/G 热备和微信 G 热备。隐藏启动器优先 PowerShell 7，缺失才回退 5.1，并传递实际业务退出码。实际时间、启用状态及下次执行以 Windows 任务计划程序为准。两项 Drive 定时上传已停用，脚本里的手动上传入口仍可按需运行。
+`Setup-ScheduledTasks.ps1` 只注册开发配置本地/G 热备和微信 G 热备。隐藏启动器优先 PowerShell 7，缺失才回退 5.1，并传递实际业务退出码。只调整现役开发配置本地日备的每日钟点时，用 `Setup-ScheduledTasks.ps1 -TaskName DevConfigBackup-Local -DailyAt <本机钟点>`；保留登录触发和已有任务设置。实际时间、启用状态及下次执行以 Windows 任务计划程序为准。两项 Drive 定时上传已停用，脚本里的手动上传入口仍可按需运行。
 
 DevConfig 隐藏入口持同一输出锁。Local/Hot 最多等待 60 分钟，拿到锁以后才重新采集；只重试真实共享或锁冲突，等满以 `backup_resource_wait_timeout` 失败。手动直接入口默认等待 0 秒，可用 `-ResourceLockWaitSeconds` 指定等待时间。
 
