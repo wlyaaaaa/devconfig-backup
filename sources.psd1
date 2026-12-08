@@ -133,7 +133,9 @@
 
     # 任意绝对路径目录（非 home 下）
     ExtraDirs = @(
-        @{ Src = 'E:\Scoop\persist'; Name = 'Scoop-persist' }
+        @{ Src = 'E:\Scoop\persist'; Name = 'Scoop-persist' },
+        # AIDA64 免安装版：程序和设置同在一个文件夹，整个带上
+        @{ Src = 'E:\Tools\AIDA64'; Name = 'AIDA64' }
     )
 
     # 特殊单文件（相对 home）。凭据文件由 Password Center 独立恢复，
