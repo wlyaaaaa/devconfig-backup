@@ -77,6 +77,15 @@ try{
  $oldAv=[pscustomobject]@{files=@();file_warnings=@([pscustomobject]@{relative_path='home/.claude/file-history/session/missing.txt';reason='antivirus_blocked';error_code=225;stage='hash'})}
  Check (@((Get-DevConfigSourceInventory $current $profile -KnownInventory $oldAv).file_warnings).Count-eq 0) 'A prior antivirus warning inside a now-excluded subtree does not keep that retired scope alive'
 
+ $script:cliRoot=Join-Path $profile '.gemini/antigravity-cli'
+ Put (Join-Path $script:cliRoot 'settings.json') 'configuration'
+ Put (Join-Path $script:cliRoot 'crashes-backup/keep.json') 'configuration'
+ $crashDuringCapture={param($stage)Put (Join-Path $script:cliRoot 'crashes/crash-during-capture.log') 'diagnostic'}
+ $result=Invoke-DevConfigSourceCapture $current $profile (Join-Path $fixture 'cli-crash-capture') -PostCapture $crashDuringCapture
+ $paths=@($result.inventory.files.relative_path)
+ Check ($result.attempt_count-eq 1 -and 'home/.gemini/antigravity-cli/crashes'-notin $result.inventory.directories) 'A new CLI crash directory and log do not force recapture'
+ Check ('home/.gemini/antigravity-cli/settings.json'-in $paths -and 'home/.gemini/antigravity-cli/crashes-backup/keep.json'-in $paths) 'CLI settings and similarly named directories remain in the archive'
+
  # Replay the observed volatile selection churn using production capture on fake homes.
  $volatilePatterns=@('home/.codex/node_repl/active_execs','home/.codex/managed-hooks/codex-context/hooks/*/__pycache__')
  $kept=@('.codex/plans/keep/plan.md','.codex/managed-hooks/codex-context/hooks/bundle-a/hook.py','.codex/managed-hooks/codex-context/hooks/bundle-a/bundle.json','.codex/managed-hooks/codex-context/active-runtime.json','.codex/node_repl/config.json','.codex/node_repl/active_execs-backup/keep.json','.codex/managed-hooks/codex-context/hooks/bundle-a/__pycache__-backup/keep.txt','.codex/managed-hooks/other/hooks/a/__pycache__/keep.pyc')

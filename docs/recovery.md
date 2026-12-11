@@ -55,6 +55,8 @@ PowerToys 的 `appdata-local/Microsoft/PowerToys/settings.json.cli-lock` 与 Typ
 
 Codex 的 `node_repl/active_execs` 与 `managed-hooks/codex-context/hooks/*/__pycache__` 按完整相对范围排除；REPL 的其他配置、钩子源码、bundle 和 `active-runtime.json` 保留。`OmitEmptyDirectoryRelativePaths` 只登记 `home/.codex/plans`，该范围没有选中文件后代的空目录不进入选择清单；真实计划文件、其祖先和扫描时已知警告路径的祖先仍保留，其他空配置目录照带。真实文件或新钩子包的增删仍触发原有有界重采，不改变 SQLite、重试上限或失败策略。
 
+Antigravity CLI 的运行日志和崩溃日志各按原诊断子目录排除。采集期间写入这些日志不会重启整轮采集，CLI 设置及其它已选配置继续纳入备份。
+
 `SQLiteBackupRelativePaths` 登记的 SQLite 库需要 PATH 中可用的 Python 3 标准库 `sqlite3`。采集用 `DevConfig.Sqlite.py` 在只读连接中建立读事务，再调用 [SQLite 在线备份 API](https://www.sqlite.org/backup.html)，包含已提交的 WAL 内容，排除尚未提交的事务；不会对活动库执行 checkpoint、VACUUM 或修改数据库内容。独立候选切换为无需侧文件的 DELETE 日志模式并执行 `integrity_check`，随后仍核对文件哈希、包清单与压缩包。目标连接按源库页大小设置约 256 MiB 的页缓存预算，按需分配，让在线复制的页留给完整 `integrity_check` 复用，避免大库在默认约 2 MiB 缓存下反复读盘；缓存仅对该副本连接有效，不改变活动库。
 
 单库通常最多运行 30 分钟。带整轮时限且源库至少 256 MiB 时，如本轮还能留 20 分钟给打包和发布，正在推进的在线复制可用额外时间，单库总上限为 90 分钟，宿主另留至多 5 秒退出余量。在线复制回调连续 30 秒未见待复制页数下降会中止，宿主的 125 秒空等上限仍只由真实复制进度刷新。完整性检查仍最多安静等待 30 分钟。定时运行的 SQLite 辅助进程若继承了较低的优先级，会恢复到普通优先级。确认忙或锁冲突时仍最多尝试三次。其他超时照实失败，旧成功版本继续可用。
