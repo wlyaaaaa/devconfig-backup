@@ -57,7 +57,7 @@ Codex 的 `node_repl/active_execs` 与 `managed-hooks/codex-context/hooks/*/__py
 
 Antigravity CLI 的运行日志和崩溃日志各按原诊断子目录排除。采集期间写入这些日志不会重启整轮采集，CLI 设置及其它已选配置继续纳入备份。
 
-`SQLiteBackupRelativePaths` 登记的 SQLite 库需要 PATH 中可用的 Python 3 标准库 `sqlite3`。采集用 `DevConfig.Sqlite.py` 在只读连接中建立读事务，再调用 [SQLite 在线备份 API](https://www.sqlite.org/backup.html)，包含已提交的 WAL 内容，排除尚未提交的事务；不会对活动库执行 checkpoint、VACUUM 或修改数据库内容。独立候选切换为无需侧文件的 DELETE 日志模式并执行 `integrity_check`，随后仍核对文件哈希、包清单与压缩包。目标连接按源库页大小设置约 256 MiB 的页缓存预算，按需分配，让在线复制的页留给完整 `integrity_check` 复用，避免大库在默认约 2 MiB 缓存下反复读盘；缓存仅对该副本连接有效，不改变活动库。
+`SQLiteBackupRelativePaths` 登记的 SQLite 库需要 PATH 中可用的 Python 3 标准库 `sqlite3`。采集用 `DevConfig.Sqlite.py` 在只读连接中建立读事务，再调用 [SQLite 在线备份 API](https://www.sqlite.org/backup.html)，包含已提交的 WAL 内容，排除尚未提交的事务；不会对活动库执行 checkpoint、VACUUM 或修改数据库内容。独立候选切换为无需侧文件的 DELETE 日志模式并执行 `integrity_check`，随后仍核对文件哈希、包清单与压缩包。在线复制使用约 256 MiB 的按需页缓存，复制结束即释放源库读事务。完整检查时，目标连接按独立副本大小申请文件内存映射（受 SQLite 构建上限约束），减少核对索引时对缓存以外页面的反复读取。未映射的部分仍由 SQLite 正常读取和检查。
 
 单库通常最多运行 30 分钟。带整轮时限且源库至少 256 MiB 时，如本轮还能留 20 分钟给打包和发布，正在推进的在线复制可用额外时间，单库总上限为 90 分钟，宿主另留至多 5 秒退出余量。在线复制回调连续 30 秒未见待复制页数下降会中止，宿主的 125 秒空等上限仍只由真实复制进度刷新。完整性检查仍最多安静等待 30 分钟。定时运行的 SQLite 辅助进程若继承了较低的优先级，会恢复到普通优先级。确认忙或锁冲突时仍最多尝试三次。其他超时照实失败，旧成功版本继续可用。
 

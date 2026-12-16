@@ -76,11 +76,15 @@ def capture(source: Path, target: Path, timeout: float = 120.0, diagnostic=None,
             writer.execute("PRAGMA cache_size=-262144")
             set_stage(diagnostic, "online_backup")
             reader.backup(writer, pages=256, progress=backup_progress, sleep=0.05)
+            reader.rollback()  # The standalone check no longer needs to pin the live WAL.
             writer.set_progress_handler(bounded, 1000)
             set_stage(diagnostic, "standalone_mode")
             if writer.execute("PRAGMA journal_mode=DELETE").fetchone()[0] != "delete":
                 raise sqlite3.DatabaseError("sqlite_standalone_mode_failed")
             set_stage(diagnostic, "integrity_check")
+            # Large snapshots evict pages during the copy. Map the completed
+            # file so index cross-checks can revisit them without per-page I/O.
+            writer.execute(f"PRAGMA mmap_size={target.stat().st_size}").fetchone()
             if writer.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise sqlite3.DatabaseError("sqlite_integrity_failed")
             bounded()
